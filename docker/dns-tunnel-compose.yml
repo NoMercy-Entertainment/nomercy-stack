@@ -20,7 +20,7 @@ services:
     volumes:
       # Copied in the command: a Windows bind mount is world-readable and ssh refuses it.
       # HOME when USERPROFILE is unset: Linux hosts parse this file too, and warned.
-      - ${DNS_TUNNEL_KEY:-${USERPROFILE:-${HOME}}/.ssh/digitalocean}:/run/dns-tunnel-key:ro
+      - ${DNS_TUNNEL_KEY:-${USERPROFILE:-${HOME}}/.ssh/eagle-to-droplet_ed25519}:/run/dns-tunnel-key:ro
     command:
       - sh
       - -c

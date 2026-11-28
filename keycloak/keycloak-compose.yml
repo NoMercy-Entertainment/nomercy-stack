@@ -9,6 +9,8 @@ services:
           - keycloak
     image: quay.io/keycloak/keycloak:26.7.2
     restart: unless-stopped
+    # The JVM sizes its heap at 50-70% of the memory it sees; without a limit it sees the whole host (6 GB on 2026-11-28).
+    mem_limit: 1536m
     command: >
       start
       --db postgres

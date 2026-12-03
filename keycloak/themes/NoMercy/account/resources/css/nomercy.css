@@ -17,12 +17,12 @@
     --accent-12: #f1eefe;
     --input-text: #ffffff;
     --primary: #6e56cf;
-    --primary-hover: oklch(from var(--primary) calc(l + .07) c h);
-    --primary-border: oklch(from var(--primary) calc(l - 0.28) calc(c * 0.5) h);
-    --link: oklch(from var(--primary) calc(l + 0.18) c h);
-    --link-hover: oklch(from var(--primary) calc(l + 0.26) calc(c * 0.85) h);
-    --bg-glow: oklch(from var(--primary) l c h / 0.22);
-    --accent-wash: oklch(from var(--primary) l c h / 0.18);
+    --primary-hover: #8470d9;
+    --primary-border: #251e40;
+    --link: #9e8cfc;
+    --link-hover: #b6a8ff;
+    --bg-glow: rgba(114, 83, 255, .22);
+    --accent-wash: rgba(118, 80, 255, .18);
 
     --page-bg: #1c1e22;
     --surface: var(--slate-1);
@@ -31,12 +31,22 @@
     /* Same focus ring as the login theme: on the accent, forced bright enough to
        read against both the dark chrome and the accent-filled controls it lands on. */
     --focus-ring: #a894ff;
-    --focus-ring: oklch(from var(--primary) max(l, 0.72) c h);
 
     --r-input: 8px;
     --r-btn: 10px;
     --r-card: 16px;
     --inset-input: inset 0 1px 0 rgba(0, 0, 0, .16), inset 0 -1px 0 rgba(255, 255, 255, .08), inset 0 2px 2px rgba(0, 0, 0, .16);
+}
+@supports (color: oklch(from red l c h)) {
+    :root {
+        --primary-hover: oklch(from var(--primary) calc(l + .07) c h);
+        --primary-border: oklch(from var(--primary) calc(l - 0.28) calc(c * 0.5) h);
+        --link: oklch(from var(--primary) calc(l + 0.18) c h);
+        --link-hover: oklch(from var(--primary) calc(l + 0.26) calc(c * 0.85) h);
+        --bg-glow: oklch(from var(--primary) l c h / 0.22);
+        --accent-wash: oklch(from var(--primary) l c h / 0.18);
+        --focus-ring: oklch(from var(--primary) max(l, 0.72) c h);
+    }
 }
 
 /* ---- PatternFly global token remap (force-dark gives one palette to override) ---- */

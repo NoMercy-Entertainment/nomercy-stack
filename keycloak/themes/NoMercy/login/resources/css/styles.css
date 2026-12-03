@@ -418,14 +418,19 @@ a:hover{color:var(--link-hover)}
 #kc-current-locale-link{display:inline-block;padding:4px 8px;border-radius:6px;cursor:pointer;
   font-family:Inter;font-size:var(--fs-small);color:var(--slate-12);list-style:none}
 #kc-current-locale-link::-webkit-details-marker{display:none}
+#kc-current-locale-link::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;
+  border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg)}
+#kc-locale-dropdown[open] #kc-current-locale-link::after{transform:translateY(1px) rotate(-135deg)}
 #kc-current-locale-link:hover{background:var(--slate-a4)}
 #kc-locale ul{position:absolute;right:0;margin:4px 0 0;background:var(--menu-bg);border:1px solid var(--slate-a6);
   border-radius:8px;list-style:none;padding:4px;min-width:120px;
+  max-height:min(60vh,320px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  scrollbar-color:var(--slate-a6) transparent;
   box-shadow:0 12px 24px rgba(0,0,0,.35)}
 #kc-locale ul li a{display:block;padding:6px 10px;border-radius:6px;color:var(--slate-12);text-decoration:none;
   font-family:Inter;font-size:var(--fs-small)}
 #kc-locale ul li a:hover{background:var(--slate-a4)}
-#kc-locale ul li a[aria-current]{color:var(--link)}
+#kc-locale ul li a[aria-current]{color:var(--link);background:var(--slate-a4)}
 
 /* generic dark fallback for other Keycloak pages */
 .pf-c-form-control,input.pf-c-form-control{

@@ -357,6 +357,12 @@ a:hover{color:var(--link-hover)}
 .nm-consent__revoke{margin:0;font-family:Inter;font-size:var(--fs-small);line-height:1.5;color:var(--slate-a10)}
 .nm-consent__form{gap:0}
 .nm-consent-logo{height:clamp(30px, 2rem + 0.6vw, 44px);width:auto;margin-bottom:4px;align-self:flex-start}
+/* The launcher's sign-in window is short: keep Allow and Cancel on screen without a page scroll. */
+@media (max-height:720px){
+  .nm-consent__form .nm-btn-stack{flex-direction:row-reverse}
+  .nm-consent__form .nm-btn-stack .nm-btn{flex:1 1 0}
+  .nm-scopes{max-height:clamp(96px, 18dvh, 150px)}
+}
 
 /* ---- recovery codes ---- */
 .nm-codes{list-style:decimal inside;margin:0;padding:14px 16px;border-radius:12px;border:1px solid var(--slate-a6);

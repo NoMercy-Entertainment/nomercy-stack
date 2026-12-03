@@ -26,23 +26,18 @@
   /* Focus ring, on the accent but forced bright enough to be visible against
      both the card and the accent-filled controls it can land on. */
   --focus-ring:#a894ff;
-  --focus-ring:oklch(from var(--primary) max(l, 0.72) c h);
-  /* The accent palette derives from --primary via relative colour (OKLCH), so
-     theming only needs to set --primary. The hex/rgba line is a fallback for
-     engines without relative-colour support; the oklch line overrides it. */
+  /* The accent palette derives from --primary via relative colour (OKLCH) in the
+     @supports block after this rule. The hex/rgba values here are the only ones
+     engines without relative-colour support see; a custom property is never
+     validated at parse time, so an unsupported oklch line would win and break. */
   --primary-border:#251e40;
-  --primary-border:oklch(from var(--primary) calc(l - 0.28) calc(c * 0.5) h);
   --link:#9e8cfc;
-  --link:oklch(from var(--primary) calc(l + 0.18) c h);
   --link-hover:#b6a8ff;
-  --link-hover:oklch(from var(--primary) calc(l + 0.26) calc(c * 0.85) h);
   --bg-glow:rgba(114,83,255,.30);
-  --bg-glow:oklch(from var(--primary) l c h / 0.30);
   --danger:#ff6b6b;
   --logo-accent:var(--primary);
   --logo-accent-light:color-mix(in srgb, var(--primary) 55%, #fff);
   --logo-light:#f1eefe;
-  --logo-light:oklch(from var(--primary) 0.95 calc(c * 0.2) h);
   --logo-text:#f4f4f6;
   --check-bg:#dfeffe24;
   --check-border:#e5f2fe42;
@@ -51,7 +46,6 @@
   --tab-idle:#82898e;
   --menu-bg:#1f2227;
   --accent-wash:#7650ff38;
-  --accent-wash:oklch(from var(--primary) l c h / 0.22);
   --r-card:20px; --r-input:8px; --r-btn:10px; --r-code:16px;
   --inset-input:inset 0 1px 0 rgba(0,0,0,.16),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 2px 2px rgba(0,0,0,.16);
 
@@ -93,6 +87,17 @@
      which is exactly when the card would otherwise touch the screen edge. */
   --gutter-y:clamp(10px, 1rem + 1.65vmin, 40px);
   --gutter-x:clamp(8px, 0.5rem + 0.83vmin, 20px);
+}
+@supports (color: oklch(from red l c h)) {
+  :root{
+    --focus-ring:oklch(from var(--primary) max(l, 0.72) c h);
+    --primary-border:oklch(from var(--primary) calc(l - 0.28) calc(c * 0.5) h);
+    --link:oklch(from var(--primary) calc(l + 0.18) c h);
+    --link-hover:oklch(from var(--primary) calc(l + 0.26) calc(c * 0.85) h);
+    --bg-glow:oklch(from var(--primary) l c h / 0.30);
+    --logo-light:oklch(from var(--primary) 0.95 calc(c * 0.2) h);
+    --accent-wash:oklch(from var(--primary) l c h / 0.22);
+  }
 }
 
 *{box-sizing:border-box}
@@ -472,17 +477,21 @@ a:hover{color:var(--link-hover)}
   --check-bg:#ffffff;
   --check-border:#c1c8cd;
   --accent-wash:rgba(46,2,244,.16);
-  --accent-wash:oklch(from var(--primary) calc(l + .06) calc(c * 1.4) h / .16);
   --link:#644fc1;
-  --link:oklch(from var(--primary) calc(l - .02) c h);
   --link-hover:#4f3da0;
-  --link-hover:oklch(from var(--primary) calc(l - .12) c h);
   --logo-light:#20134b;
-  --logo-light:oklch(from var(--primary) .3 calc(c * 1.1) h);
   --bg-glow:rgba(46,2,244,.12);
-  --bg-glow:oklch(from var(--primary) l c h / .14);
   --focus-ring:#4a35a8;
-  --focus-ring:oklch(from var(--primary) min(l, 0.48) c h);
+}
+@supports (color: oklch(from red l c h)) {
+  :root[data-scheme="light"]{
+    --accent-wash:oklch(from var(--primary) calc(l + .06) calc(c * 1.4) h / .16);
+    --link:oklch(from var(--primary) calc(l - .02) c h);
+    --link-hover:oklch(from var(--primary) calc(l - .12) c h);
+    --logo-light:oklch(from var(--primary) .3 calc(c * 1.1) h);
+    --bg-glow:oklch(from var(--primary) l c h / .14);
+    --focus-ring:oklch(from var(--primary) min(l, 0.48) c h);
+  }
 }
 :root[data-scheme="light"] body{background:
   radial-gradient(680px 560px at 6% 1%, var(--bg-glow), transparent 60%),

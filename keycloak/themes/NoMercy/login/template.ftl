@@ -55,7 +55,9 @@
          carries its own expanded state for assistive tech. -->
     <#if realm.internationalizationEnabled && locale.supported?size gt 1>
         <div class="${properties.kcLocaleMainClass!}" id="kc-locale">
-            <details id="kc-locale-dropdown" class="${properties.kcLocaleDropDownClass!}">
+            <#assign nmPinUrl = "">
+            <#list locale.supported as l><#if l.label == locale.current><#assign nmPinUrl = l.url></#if></#list>
+            <details id="kc-locale-dropdown" class="${properties.kcLocaleDropDownClass!}"<#if nmPinUrl?has_content> data-nm-locale-pin="${nmPinUrl}"</#if>>
                 <summary id="kc-current-locale-link" aria-label="${msg('nmLanguageMenu')}: ${locale.current}">${locale.current}</summary>
                 <ul class="${properties.kcLocaleListClass!}">
                     <#list locale.supported as l>

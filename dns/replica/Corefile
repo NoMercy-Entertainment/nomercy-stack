@@ -1,4 +1,14 @@
 srv.nomercy.tv:53 {
+    # TXT (the _acme-challenge records) live only on ns1's txt-updater; ask ns1 for them.
+    view acme-txt {
+        expr type() == 'TXT'
+    }
+    forward . 167.99.210.61
+    log
+    errors
+}
+
+srv.nomercy.tv:53 {
     # --- Apex records ---
     template IN SOA srv.nomercy.tv {
         match "^srv\.nomercy\.tv\.$"

@@ -49,7 +49,6 @@ proxy/sites/upstream-website.conf
 
 shares/*
 !shares/.gitkeep
-!shares/obs-cleaner/
 
 website/data/*
 !website/data/public

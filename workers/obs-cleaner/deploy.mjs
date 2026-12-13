@@ -40,9 +40,12 @@ async function call(method, path, body, headers = {}) {
 const html = readFileSync(join(here, "index.html"), "utf8");
 const worker = `const HTML = ${JSON.stringify(html)};
 export default {
-  fetch() {
+  fetch(request) {
+    // The source download is the same page, so it runs offline exactly as served.
+    const download = new URL(request.url).pathname === "/obs-cleaner.html";
     return new Response(HTML, {
       headers: {
+        ...(download ? { "content-disposition": 'attachment; filename="obs-cleaner.html"' } : {}),
         "content-type": "text/html; charset=utf-8",
         "cache-control": "public, max-age=300",
         "x-content-type-options": "nosniff",

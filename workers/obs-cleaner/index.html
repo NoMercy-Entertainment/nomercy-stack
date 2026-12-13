@@ -2,27 +2,76 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
 <title>OBS share cleaner</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #0b0b0f; color: #eee; max-width: 640px; margin: 48px auto; padding: 0 16px; line-height: 1.5; }
-  h1 { font-size: 22px; }
-  .drop { border: 2px dashed #555; border-radius: 16px; padding: 40px; text-align: center; cursor: pointer; }
-  .drop.over { border-color: #a78bfa; background: #1a1625; }
-  .result { margin-top: 24px; padding: 16px; border-radius: 12px; background: #16161d; display: none; }
-  button { background: #a78bfa; color: #0b0b0f; border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 600; cursor: pointer; margin-top: 12px; }
-  small { color: #999; }
+  :root {
+    --bg: #0b0b0f; --card: #15151c; --zone: #1c1c25; --line: #2c2c38;
+    --text: #ececf1; --muted: #a0a0ad; --accent: #a78bfa; --on-accent: #0b0b0f; --ok: #6ee7b7;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f5fa; --card: #ffffff; --zone: #f1eff8; --line: #dcd8e8;
+      --text: #17151f; --muted: #5d5a6b; --accent: #6d4fd8; --on-accent: #ffffff; --ok: #047857;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 600px; margin: 0 auto; padding: 56px 20px 40px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .promise { color: var(--muted); margin: 0 0 32px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 8px; }
+  .zone { border: 2px dashed var(--line); border-radius: 12px; background: var(--zone); padding: 36px 20px; text-align: center; cursor: pointer; }
+  .zone:focus-visible, .zone.over { outline: none; border-color: var(--accent); }
+  .zone p { margin: 0 0 16px; color: var(--muted); }
+  .steps { margin: 0; padding: 16px 20px 12px 40px; color: var(--muted); font-size: 15px; }
+  .steps li { margin: 4px 0; }
+  .steps b { color: var(--text); font-weight: 600; }
+  button, .button { font: inherit; font-weight: 600; border-radius: 999px; padding: 10px 20px; cursor: pointer; text-decoration: none; display: inline-block; }
+  .primary { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); }
+  .secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button:focus-visible, .button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .result { display: none; margin-top: 16px; }
+  .result .inner { padding: 16px 20px 20px; }
+  .result h2 { font-size: 18px; margin: 0 0 4px; }
+  .result .done { color: var(--ok); }
+  .result p { margin: 0 0 16px; color: var(--muted); }
+  footer { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  footer p { margin: 0; flex: 1 1 240px; color: var(--muted); font-size: 14px; }
 </style>
 </head>
 <body>
-<h1>Make your OBS setup safe to share</h1>
-<p>In OBS, open <b>Scene Collection</b>, then <b>Export</b>, and save the file. Then drop that file here.</p>
-<p><small>Nothing is uploaded. The file is cleaned in your own browser.</small></p>
-<div class="drop" id="drop">Drop your OBS file here, or click to pick it.<input type="file" id="pick" accept=".json" hidden></div>
-<div class="result" id="result">
-  <div id="summary"></div>
-  <button id="save">Download the safe copy</button>
-  <p><small>Removed: tokens and keys in overlay links, password and key fields, and your user name in file paths. Scenes, sources, filters and positions stay the same.</small></p>
-</div>
+<main>
+  <h1>Make your OBS setup safe to share</h1>
+  <p class="promise">The cleaning runs in your browser. Nothing is uploaded.</p>
+
+  <div class="card">
+    <div class="zone" id="drop" role="button" tabindex="0" aria-describedby="drop-help">
+      <p id="drop-help">Drop your OBS export here</p>
+      <button class="primary" id="choose" type="button" tabindex="-1">Choose OBS file</button>
+      <input type="file" id="pick" accept=".json,application/json" hidden>
+    </div>
+    <ol class="steps">
+      <li>In OBS, open <b>Scene Collection</b>, then <b>Export</b>.</li>
+      <li>Drop that file here.</li>
+      <li>Download the safe copy and share it.</li>
+    </ol>
+  </div>
+
+  <div class="card result" id="result" aria-live="polite">
+    <div class="inner">
+      <h2 id="title"></h2>
+      <p id="summary"></p>
+      <button class="primary" id="save" type="button">Download safe copy</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>Removes tokens and keys in overlay links, password and key fields, and folder names in file paths. Scenes, sources, filters and positions stay the same. Prefer to run it offline? Download this page and open it in any browser.</p>
+    <a class="button secondary" href="obs-cleaner.html" download="obs-cleaner.html">Download source</a>
+  </footer>
+</main>
 <script>
 const SECRET_KEY = /(pass(word)?|secret|token|api[_-]?key|stream[_-]?key|^key$|auth|bearer|cookie|session|credential)/i;
 const SECRET_PARAM = /(token|key|secret|auth|code|sig|signature|session|pass|access|refresh|jwt|apikey|client_id|id_token)/i;
@@ -71,9 +120,10 @@ function sanitizeObs(text) {
   return { json: JSON.stringify(clean, null, 4), report };
 }
 
-const drop = document.getElementById("drop"), pick = document.getElementById("pick");
+const drop = document.getElementById("drop"), pick = document.getElementById("pick"), choose = document.getElementById("choose");
 let output = null, name = "obs-setup";
 drop.onclick = () => pick.click();
+drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick.click(); } };
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); handle(e.dataTransfer.files[0]); };
@@ -82,16 +132,22 @@ pick.onchange = () => handle(pick.files[0]);
 async function handle(file) {
   if (!file) return;
   name = file.name.replace(/\.json$/i, "");
+  const title = document.getElementById("title"), summary = document.getElementById("summary");
   try {
     const { json, report } = sanitizeObs(await file.text());
     output = json;
-    document.getElementById("summary").innerHTML =
-      `<b>Done.</b> Cleaned ${report.urls} links, ${report.fields} key or password fields, and ${report.paths} file paths.`;
+    title.textContent = "Done. Your copy is safe to share.";
+    title.className = "done";
+    summary.textContent = `Cleaned ${report.urls} links, ${report.fields} key or password fields, and ${report.paths} file paths.`;
   } catch {
     output = null;
-    document.getElementById("summary").textContent = "This is not an OBS export file. Export it from OBS first.";
+    title.textContent = "This is not an OBS export";
+    title.className = "";
+    summary.textContent = "In OBS, open Scene Collection, then Export, and drop that file here.";
   }
   document.getElementById("save").style.display = output ? "" : "none";
+  choose.className = output ? "secondary" : "primary";
+  choose.textContent = output ? "Choose another file" : "Choose OBS file";
   document.getElementById("result").style.display = "block";
 }
 

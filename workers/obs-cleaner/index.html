@@ -57,6 +57,7 @@ function walk(node, report) {
     let s = node;
     if (/^(https?|wss?):\/\//i.test(s)) s = cleanUrl(s, report);
     const before = s;
+    if (/^([A-Za-z]:[\\/]|\/(Users|home|mnt|Volumes|media)\/|\\\\)/.test(s)) s = "PATH/" + s.split(/[\\/]/).pop();
     s = s.replace(USER_PATH, (_, pre) => pre + "USER");
     if (s !== before) report.paths++;
     return s;

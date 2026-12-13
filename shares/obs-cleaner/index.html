@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OBS share cleaner</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0b0b0f; color: #eee; max-width: 640px; margin: 48px auto; padding: 0 16px; line-height: 1.5; }
+  h1 { font-size: 22px; }
+  .drop { border: 2px dashed #555; border-radius: 16px; padding: 40px; text-align: center; cursor: pointer; }
+  .drop.over { border-color: #a78bfa; background: #1a1625; }
+  .result { margin-top: 24px; padding: 16px; border-radius: 12px; background: #16161d; display: none; }
+  button { background: #a78bfa; color: #0b0b0f; border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+  small { color: #999; }
+</style>
+</head>
+<body>
+<h1>Make your OBS setup safe to share</h1>
+<p>In OBS, open <b>Scene Collection</b>, then <b>Export</b>, and save the file. Then drop that file here.</p>
+<p><small>Nothing is uploaded. The file is cleaned in your own browser.</small></p>
+<div class="drop" id="drop">Drop your OBS file here, or click to pick it.<input type="file" id="pick" accept=".json" hidden></div>
+<div class="result" id="result">
+  <div id="summary"></div>
+  <button id="save">Download the safe copy</button>
+  <p><small>Removed: tokens and keys in overlay links, password and key fields, and your user name in file paths. Scenes, sources, filters and positions stay the same.</small></p>
+</div>
+<script>
+const SECRET_KEY = /(pass(word)?|secret|token|api[_-]?key|stream[_-]?key|^key$|auth|bearer|cookie|session|credential)/i;
+const SECRET_PARAM = /(token|key|secret|auth|code|sig|signature|session|pass|access|refresh|jwt|apikey|client_id|id_token)/i;
+const USER_PATH = /([A-Za-z]:[\\/]+Users[\\/]+|\/Users\/|\/home\/)([^\\/]+)/g;
+
+function cleanUrl(value, report) {
+  let url;
+  try { url = new URL(value); } catch { return value; }
+  let changed = false;
+  for (const name of [...url.searchParams.keys()]) {
+    if (SECRET_PARAM.test(name)) { url.searchParams.set(name, "REMOVED"); changed = true; }
+  }
+  if (url.hash && /token|key|secret|auth/i.test(url.hash)) { url.hash = "REMOVED"; changed = true; }
+  if (url.username || url.password) { url.username = ""; url.password = ""; changed = true; }
+  const parts = url.pathname.split("/").map((p) => (/^[A-Za-z0-9_\-]{24,}$/.test(p) ? ((changed = true), "REMOVED") : p));
+  url.pathname = parts.join("/");
+  if (changed) report.urls++;
+  return url.toString();
+}
+
+function walk(node, report) {
+  if (Array.isArray(node)) return node.map((n) => walk(n, report));
+  if (node && typeof node === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(node)) {
+      if (typeof v === "string" && v && SECRET_KEY.test(k)) { out[k] = "REMOVED"; report.fields++; continue; }
+      out[k] = walk(v, report);
+    }
+    return out;
+  }
+  if (typeof node === "string") {
+    let s = node;
+    if (/^(https?|wss?):\/\//i.test(s)) s = cleanUrl(s, report);
+    const before = s;
+    s = s.replace(USER_PATH, (_, pre) => pre + "USER");
+    if (s !== before) report.paths++;
+    return s;
+  }
+  return node;
+}
+
+function sanitizeObs(text) {
+  const report = { fields: 0, urls: 0, paths: 0 };
+  const clean = walk(JSON.parse(text), report);
+  return { json: JSON.stringify(clean, null, 4), report };
+}
+
+const drop = document.getElementById("drop"), pick = document.getElementById("pick");
+let output = null, name = "obs-setup";
+drop.onclick = () => pick.click();
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); handle(e.dataTransfer.files[0]); };
+pick.onchange = () => handle(pick.files[0]);
+
+async function handle(file) {
+  if (!file) return;
+  name = file.name.replace(/\.json$/i, "");
+  try {
+    const { json, report } = sanitizeObs(await file.text());
+    output = json;
+    document.getElementById("summary").innerHTML =
+      `<b>Done.</b> Cleaned ${report.urls} links, ${report.fields} key or password fields, and ${report.paths} file paths.`;
+  } catch {
+    output = null;
+    document.getElementById("summary").textContent = "This is not an OBS export file. Export it from OBS first.";
+  }
+  document.getElementById("save").style.display = output ? "" : "none";
+  document.getElementById("result").style.display = "block";
+}
+
+document.getElementById("save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([output], { type: "application/json" }));
+  a.download = name + "-safe-to-share.json";
+  a.click();
+};
+</script>
+</body>
+</html>

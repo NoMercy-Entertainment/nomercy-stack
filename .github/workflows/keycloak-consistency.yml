@@ -18,6 +18,7 @@ on:
       - 'keycloak/cast-receiver-client.json'
       - 'keycloak/token-lifespan-ceiling.json'
       - 'scripts/check-token-lifespans.py'
+      - 'scripts/check-no-always-grant-policy.py'
       - '.github/workflows/keycloak-consistency.yml'
   pull_request:
     paths:
@@ -53,3 +54,6 @@ jobs:
 
       - name: No access token lifespan is above its approved ceiling
         run: python scripts/check-token-lifespans.py
+
+      - name: No client policy grants everyone
+        run: python scripts/check-no-always-grant-policy.py

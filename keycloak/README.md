@@ -123,6 +123,7 @@ self-hosted media server use case — users should not be kicked out mid-stream.
 **nomercy-api** — Service account client for nomercy-tv (Laravel backend).
 - Confidential client (has secret — stored in Laravel `.env`)
 - Service accounts enabled — used for token exchange (RFC 8693)
+- Authorization services OFF (stack#44). Nothing uses UMA or entitlement requests; `scripts/check-no-always-grant-policy.py` keeps it that way
 - This is how nomercy-tv impersonates users to generate tokens for media servers
 - Used by: nomercy-tv `Server::apiToken()` flow
 

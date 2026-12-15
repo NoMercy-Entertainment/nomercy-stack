@@ -1693,7 +1693,7 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
-      "authorizationServicesEnabled": true,
+      "authorizationServicesEnabled": false,
       "publicClient": false,
       "frontchannelLogout": false,
       "protocol": "openid-connect",
@@ -1778,79 +1778,7 @@
         "basic",
         "email"
       ],
-      "optionalClientScopes": [],
-      "authorizationSettings": {
-        "allowRemoteResourceManagement": true,
-        "policyEnforcementMode": "ENFORCING",
-        "resources": [
-          {
-            "name": "Default Resource",
-            "type": "urn:nomercy-api:resources:default",
-            "ownerManagedAccess": false,
-            "attributes": {},
-            "uris": [
-              "/*"
-            ]
-          }
-        ],
-        "policies": [
-          {
-            "name": "Client-impersonator",
-            "description": "",
-            "type": "client",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "clients": "[\"admin-cli\"]"
-            }
-          },
-          {
-            "name": "user",
-            "description": "",
-            "type": "user",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "users": "[]"
-            }
-          },
-          {
-            "name": "Always grant",
-            "description": "Grants always; replaces the js Default Policy, which Keycloak 26 cannot run",
-            "type": "time",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "nbf": "1970-01-01 00:00:00"
-            }
-          },
-          {
-            "name": "Default Permission",
-            "description": "A permission that applies to the default resource type",
-            "type": "resource",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "defaultResourceType": "urn:nomercy-api:resources:default",
-              "applyPolicies": "[\"Always grant\"]"
-            }
-          },
-          {
-            "name": "base",
-            "description": "",
-            "type": "resource",
-            "logic": "POSITIVE",
-            "decisionStrategy": "AFFIRMATIVE",
-            "config": {
-              "defaultResourceType": "",
-              "resources": "[\"Default Resource\"]",
-              "applyPolicies": "[\"Always grant\",\"user\",\"Client-impersonator\"]"
-            }
-          }
-        ],
-        "scopes": [],
-        "decisionStrategy": "UNANIMOUS"
-      }
+      "optionalClientScopes": []
     },
     {
       "id": "3ade2204-3f7b-4ae1-8dab-d745b7bada41",

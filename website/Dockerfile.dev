@@ -1,13 +1,13 @@
-FROM ghcr.io/stoneyeagle/php:8.5.14-fpm-alpine3.24
+FROM ghcr.io/stoneyeagle/php:8.6.1-fpm-alpine3.24
 LABEL Maintainer="Stoney Eagle <stoney@nomercy.tv>"
-LABEL Description="Lightweight container with Nginx 1.26 & PHP 8.5 based on the official PHP Alpine image. DEV build."
+LABEL Description="Lightweight container with Nginx 1.26 & PHP 8.6 based on the official PHP Alpine image. DEV build."
 
 # Setup document root
 WORKDIR /var/www/html
 
 RUN adduser -D -g '' www sudo
 
-ARG PHP_EXPECTED=8.5.14
+ARG PHP_EXPECTED=8.6.1
 
 # Install packages (nginx, supervisor, the build toolchain for assets, and the libraries the PHP extensions load)
 RUN apk add --no-cache \
@@ -36,14 +36,16 @@ RUN apk add --no-cache \
   freetype \
   libwebp \
   libzip \
-  libpq
+  libpq \
+  oniguruma
 
-# PHP extensions the official image does not ship. It already has ctype, curl, dom, fileinfo, iconv, mbstring,
+# PHP extensions the official image does not ship. It already has ctype, curl, dom, fileinfo, iconv,
 # openssl, pdo_sqlite, phar, session, simplexml, sodium, sqlite3, tokenizer, xml, xmlreader, xmlwriter and OPcache.
+# From PHP 8.6 the official image no longer ships mbstring; Laravel needs it.
 RUN apk add --no-cache --virtual .php-build-deps $PHPIZE_DEPS icu-dev libpng-dev libjpeg-turbo-dev freetype-dev \
-    libwebp-dev libzip-dev postgresql-dev linux-headers \
+    libwebp-dev libzip-dev postgresql-dev linux-headers oniguruma-dev \
  && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
- && docker-php-ext-install -j"$(nproc)" bcmath ftp gd intl mysqli pdo_mysql pdo_pgsql zip \
+ && docker-php-ext-install -j"$(nproc)" bcmath ftp gd intl mbstring mysqli pdo_mysql pdo_pgsql zip \
  && apk del .php-build-deps
 
 # Refuse an image whose PHP is not the version we patched to.

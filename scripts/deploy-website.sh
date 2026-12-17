@@ -32,6 +32,8 @@
 # sync with the marker by this script).
 #
 # Usage: RELEASE_SHA=<tested commit> ./scripts/deploy-website.sh
+#        PREBUILT=1 RELEASE_SHA=<sha> ./scripts/deploy-website.sh   (no build here)
+#        add PREBUILT_CHECK_ONLY=1 to stop after the image check
 # Run from anywhere; paths below are absolute to the stack root.
 
 set -euo pipefail
@@ -53,6 +55,31 @@ cd "$STACK_DIR"
 source "$STACK_DIR/scripts/release-sha.sh"
 
 echo "== nomercy-tv blue-green deploy =="
+
+# --- PREBUILT=1: the image was built elsewhere (scripts/ship-website-image.sh on
+#     the build PC) and loaded here, so this host never compiles it. Refuse,
+#     before anything is touched, unless the idle service's image carries
+#     release.sha == RELEASE_SHA. PREBUILT_CHECK_ONLY=1 stops after that check. ---
+PREBUILT="${PREBUILT:-0}"
+if [ "$PREBUILT" = "1" ]; then
+  if [ ! -f "$ACTIVE_COLOR_FILE" ]; then
+    echo "ERROR: PREBUILT=1 needs an existing $ACTIVE_COLOR_FILE (no first-run bootstrap)." >&2
+    exit 1
+  fi
+  case "$(cat "$ACTIVE_COLOR_FILE")" in
+    blue) prebuilt_service="website-green" ;;
+    green) prebuilt_service="website-blue" ;;
+    *)
+      echo "ERROR: unrecognized active color in $ACTIVE_COLOR_FILE" >&2
+      exit 1
+      ;;
+  esac
+  require_prebuilt_image "$prebuilt_service" || exit 1
+  if [ "${PREBUILT_CHECK_ONLY:-0}" = "1" ]; then
+    echo "PREBUILT_CHECK_ONLY=1: image check passed for $prebuilt_service, stopping before any change."
+    exit 0
+  fi
+fi
 
 # --- bootstrap: first run under blue-green has no upstream file yet ---
 if [ ! -f "$UPSTREAM_CONF" ]; then
@@ -143,11 +170,19 @@ fi
 
 # --- build only the idle color's image (active color's image/container is
 #     never touched by this run) ---
-docker compose build --no-cache "$idle_service"
+#     PREBUILT=1 skips the build (image already checked above) and starts the
+#     service with --no-build, so compose can never compile on this host. ---
+compose_up_args=()
+if [ "$PREBUILT" = "1" ]; then
+  echo "PREBUILT=1: using the shipped image for $idle_service, no build on this host."
+  compose_up_args=(--no-build)
+else
+  docker compose build --no-cache "$idle_service"
+fi
 
 # --- clear a stale exited container with this name, then start idle ---
 docker ps -aq --filter "status=exited" --filter "name=${idle_container}" | xargs -r docker rm -f
-docker compose up -d --no-deps "$idle_service"
+docker compose up -d --no-deps ${compose_up_args[@]+"${compose_up_args[@]}"} "$idle_service"
 
 # --- no runtime composer/yarn here. The image is rebuilt --no-cache from the
 #     reset checkout with an optimized autoload and a full asset build already

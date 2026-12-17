@@ -14,3 +14,28 @@ reset_to_release_sha() {
   fi
   git -C "$dir" reset --hard "$RELEASE_SHA"
 }
+
+# PREBUILT=1 deploys: succeed only when the compose image of $1 (a service name,
+# e.g. website-green) exists locally with the label release.sha equal to
+# RELEASE_SHA. Built and shipped by scripts/ship-website-image.sh.
+require_prebuilt_image() {
+  local service="$1" image label
+  if [ -z "${RELEASE_SHA:-}" ]; then
+    echo "ERROR: RELEASE_SHA is not set; PREBUILT=1 needs the commit the image was built from." >&2
+    return 1
+  fi
+  image=$(docker compose config --images "$service" | tail -n 1) || return 1
+  if [ -z "$image" ]; then
+    echo "ERROR: compose names no image for service '$service'." >&2
+    return 1
+  fi
+  if ! label=$(docker image inspect --format '{{ index .Config.Labels "release.sha" }}' "$image" 2>/dev/null); then
+    echo "ERROR: PREBUILT=1 but image '$image' does not exist. Run scripts/ship-website-image.sh on the build PC first." >&2
+    return 1
+  fi
+  if [ "$label" != "$RELEASE_SHA" ]; then
+    echo "ERROR: PREBUILT=1 but image '$image' has release.sha '${label:-<none>}', not RELEASE_SHA '$RELEASE_SHA'." >&2
+    return 1
+  fi
+  echo "Prebuilt image '$image' carries release.sha $RELEASE_SHA."
+}

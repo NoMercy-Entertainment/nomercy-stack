@@ -150,6 +150,16 @@ blip (same class as the old deploy), not a zero-downtime switch — plan it
 for a low-traffic window. Every deploy after that is a real blue-green
 switch.
 
+**Prebuilt image (no compile on the droplet):** the droplet has 1 vCPU and
+2 GB, and an image build there starves every site on it. Build on the build PC
+instead: `scripts/ship-website-image.sh <RELEASE_SHA>` (run through
+`heavy-run.ps1`) builds the idle color's image from that nomercy-tv commit,
+labels it `release.sha`, and loads it on the droplet. Then deploy with
+`PREBUILT=1 RELEASE_SHA=<sha> scripts/deploy-website.sh`: it refuses, before
+touching anything, unless the idle service's image carries that label, and it
+never builds. `PREBUILT_CHECK_ONLY=1` stops after that check. Without
+`PREBUILT=1` the script builds on the droplet as before.
+
 ## Shares
 
 Every folder placed in the `shares/` directory will automatically become available as a subdomain. For example, if you add a folder named `docs` inside `shares/`, it will be accessible at `https://docs.example.com` (replace `example.com` with your actual domain).

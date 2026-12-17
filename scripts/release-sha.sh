@@ -24,7 +24,9 @@ require_prebuilt_image() {
     echo "ERROR: RELEASE_SHA is not set; PREBUILT=1 needs the commit the image was built from." >&2
     return 1
   fi
-  image=$(docker compose config --images "$service" | tail -n 1) || return 1
+  # The command also lists the images of depends_on services (mysql); the
+  # service's own image is the one named <project>-<service>.
+  image=$(docker compose config --images "$service" | grep -E -- "-${service}\$" | head -n 1) || true
   if [ -z "$image" ]; then
     echo "ERROR: compose names no image for service '$service'." >&2
     return 1

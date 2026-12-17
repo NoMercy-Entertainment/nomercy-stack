@@ -22,11 +22,15 @@ mkdir "$TMP/bin"
 cat > "$TMP/bin/docker" <<'STUB'
 #!/bin/bash
 if [ "$1" = "compose" ] && [ "$2" = "config" ] && [ "$3" = "--images" ]; then
+  # The real command also lists the images of depends_on services (mysql).
   echo "stack-$4"
+  echo "mysql:8.4.11"
   exit 0
 fi
 if [ "$1" = "image" ] && [ "$2" = "inspect" ]; then
   [ "${STUB_MISSING:-0}" = 1 ] && exit 1
+  # Only the website image carries the label; any other image (mysql) has none.
+  [ "${@: -1}" = "stack-website-green" ] || { echo ""; exit 0; }
   echo "${STUB_LABEL:-}"
   exit 0
 fi

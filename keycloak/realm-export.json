@@ -5035,7 +5035,7 @@
     "shortVerificationUri": "",
     "darkMode": "true"
   },
-  "keycloakVersion": "26.7.2",
+  "keycloakVersion": "26.8.3",
   "userManagedAccessAllowed": true,
   "organizationsEnabled": false,
   "verifiableCredentialsEnabled": false,

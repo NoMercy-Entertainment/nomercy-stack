@@ -4,7 +4,7 @@
 
 This directory contains the exported configuration for the `NoMercyTV` Keycloak realm.
 
-- **Keycloak version**: 26.7.2
+- **Keycloak version**: 26.8.3
 - **Realm name**: `NoMercyTV`
 - **Production URL**: `https://auth.nomercy.tv`
 - **Dev URL**: `https://auth-dev.nomercy.tv`
@@ -261,7 +261,7 @@ token-exchange, preview, admin2, docker
 
 If the Keycloak instance is lost:
 
-1. Start a fresh Keycloak 26.7.2 instance (the image in `keycloak-compose.yml`; `scripts/check-keycloak-version.py` keeps the two in step)
+1. Start a fresh Keycloak 26.8.3 instance (the image in `keycloak-compose.yml`; `scripts/check-keycloak-version.py` keeps the two in step)
 2. Copy `realm-export.json` and replace all `REDACTED` values with real secrets from vault
 3. Import via Admin UI: Realm Settings > Import realm, or via CLI:
    ```bash

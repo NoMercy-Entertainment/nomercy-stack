@@ -38,8 +38,8 @@ def hits(text, name):
 
 
 # Planted defects: each must hit, or the check is blind.
-MUST_HIT = "services:\n  keycloak:\n    image: quay.io/keycloak/keycloak:26.7.2\n    restart: unless-stopped\n"
-MUST_PASS = "services:\n  keycloak:\n    image: quay.io/keycloak/keycloak:26.7.2\n    mem_limit: 1536m\n  web:\n    image: nginx:1.30\n"
+MUST_HIT = "services:\n  keycloak:\n    image: quay.io/keycloak/keycloak:26.8.3\n    restart: unless-stopped\n"
+MUST_PASS = "services:\n  keycloak:\n    image: quay.io/keycloak/keycloak:26.8.3\n    mem_limit: 1536m\n  web:\n    image: nginx:1.30\n"
 
 
 def main():

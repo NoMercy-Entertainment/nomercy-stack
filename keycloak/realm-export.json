@@ -1772,6 +1772,7 @@
       ],
       "defaultClientScopes": [
         "service_account",
+        "kc-admin-api",
         "profile",
         "offline_access",
         "roles",
@@ -3242,6 +3243,29 @@
             "access.token.claim": "true",
             "claim.name": "phone_number",
             "jsonType.label": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "047faefa-a7e8-4a1e-9171-a2e5bea5a89d",
+      "name": "kc-admin-api",
+      "description": "Grants access to the Keycloak Admin REST API by adding its required audience to the token",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "admin-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-admin-api-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "access.token.claim": "true",
+            "lightweight.claim": "true"
           }
         }
       ]

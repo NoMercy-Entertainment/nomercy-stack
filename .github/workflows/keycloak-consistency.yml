@@ -19,6 +19,7 @@ on:
       - 'keycloak/token-lifespan-ceiling.json'
       - 'scripts/check-token-lifespans.py'
       - 'scripts/check-no-always-grant-policy.py'
+      - 'scripts/check-realm-export-admin-scope.py'
       - '.github/workflows/keycloak-consistency.yml'
   pull_request:
     paths:
@@ -57,3 +58,6 @@ jobs:
 
       - name: No client policy grants everyone
         run: python scripts/check-no-always-grant-policy.py
+
+      - name: Every service-account client keeps the admin REST API scope
+        run: python scripts/check-realm-export-admin-scope.py

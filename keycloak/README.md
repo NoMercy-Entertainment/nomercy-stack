@@ -124,6 +124,8 @@ self-hosted media server use case — users should not be kicked out mid-stream.
 - Confidential client (has secret — stored in Laravel `.env`)
 - Service accounts enabled — used for token exchange (RFC 8693)
 - Authorization services OFF (stack#44). Nothing uses UMA or entitlement requests; `scripts/check-no-always-grant-policy.py` keeps it that way
+- Default client scope `kc-admin-api`: Keycloak 26.8 and later refuse admin REST calls from a token without it. `scripts/check-realm-export-admin-scope.py` keeps it in the export
+- After every Keycloak image bump, on every instance: `keycloak/check-admin-service-account.sh <auth-base-url> <env-file>` must print PASS
 - This is how nomercy-tv impersonates users to generate tokens for media servers
 - Used by: nomercy-tv `Server::apiToken()` flow
 
@@ -271,6 +273,11 @@ If the Keycloak instance is lost:
 4. After signing in with `kcadm.sh` as an administrator, create the separate cast receiver client:
    ```bash
    /opt/keycloak/bin/kcadm.sh create clients -r NoMercyTV -f /path/to/cast-receiver-client.json
+   ```
+5. Give the `nomercy-api` service account its admin role, then prove it. The export holds no users, so the role mapping is not imported (a fresh import answers 403 to `users/count`, tested 2026-12-22):
+   ```bash
+   /opt/keycloak/bin/kcadm.sh add-roles -r NoMercyTV --uusername service-account-nomercy-api --cclientid realm-management --rolename realm-admin
+   keycloak/check-admin-service-account.sh <auth-base-url> <env-file>
    ```
 5. Verify all clients have their correct secrets configured
 6. Verify identity providers can perform OAuth handshake

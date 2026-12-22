@@ -279,10 +279,10 @@ If the Keycloak instance is lost:
    /opt/keycloak/bin/kcadm.sh add-roles -r NoMercyTV --uusername service-account-nomercy-api --cclientid realm-management --rolename realm-admin
    keycloak/check-admin-service-account.sh <auth-base-url> <env-file>
    ```
-5. Verify all clients have their correct secrets configured
-6. Verify identity providers can perform OAuth handshake
-7. Update any `.env` files that reference `KEYCLOAK_CLIENT_SECRET` or similar
-8. Rotate the JWKS cache in nomercy-tv if the RSA key changed (restart container)
+6. Verify all clients have their correct secrets configured
+7. Verify identity providers can perform OAuth handshake
+8. Update any `.env` files that reference `KEYCLOAK_CLIENT_SECRET` or similar
+9. Rotate the JWKS cache in nomercy-tv if the RSA key changed (restart container)
 
 After import, the RSA key pair will be regenerated. This means the public key in `nomercy-tv`'s
 `.env` (`KEYCLOAK_REALM_PUBLIC_KEY`) must be updated to match the new key from:

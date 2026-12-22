@@ -1,5 +1,5 @@
 <#import "template.ftl" as layout>
-<@layout.registrationLayout displayMessage=!messagesPerField.existsError('email','username','password','password-confirm','termsAccepted'); section>
+<@layout.registrationLayout displayMessage=!messagesPerField.existsError('email','display_name','username','password','password-confirm','termsAccepted'); section>
     <#if section = "header">
         <div class="nm-tabs">
             <a class="nm-tab" href="${url.loginUrl}">${msg("doLogIn")}</a>
@@ -16,6 +16,19 @@
                     </div>
                     <#if messagesPerField.existsError('email')>
                         <span id="input-error-email" class="nm-error" aria-live="polite">${kcSanitize(messagesPerField.get('email'))?no_esc}</span>
+                    </#if>
+                </div>
+
+                <#-- The name people see. The Keycloak username stays the email address. -->
+                <div class="nm-field">
+                    <label for="display_name">${msg("username")} <span class="nm-req">*</span></label>
+                    <div class="nm-input">
+                        <input type="text" id="display_name" name="display_name" value="${(register.formData.display_name!'')}"
+                               autocomplete="nickname" required minlength="3" maxlength="255"
+                               aria-invalid="<#if messagesPerField.existsError('display_name')>true</#if>"/>
+                    </div>
+                    <#if messagesPerField.existsError('display_name')>
+                        <span id="input-error-display-name" class="nm-error" aria-live="polite">${kcSanitize(messagesPerField.get('display_name'))?no_esc}</span>
                     </#if>
                 </div>
 

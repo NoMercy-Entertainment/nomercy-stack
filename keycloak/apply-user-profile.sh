@@ -2,7 +2,7 @@
 # Adds the display_name attribute to the realm's user profile, so the sign-up form can save it.
 # The attribute is the username people see; the Keycloak username stays the email address.
 #
-# Reads before it writes and prints both. Running it twice changes nothing.
+# Reads before it writes and prints both. A realm that already has the attribute is left as it is.
 #
 # Usage:
 #   ./apply-user-profile.sh <auth-base-url> <env-file>
@@ -33,8 +33,9 @@ STATUS=$(printf '%s' "$PROFILE" | NM_ATTRIBUTE="$ATTRIBUTE" python3 -c "
 import json, os, sys
 profile = json.load(sys.stdin)
 attribute = json.loads(os.environ['NM_ATTRIBUTE'])
-others = [entry for entry in profile['attributes'] if entry['name'] != attribute['name']]
-profile['attributes'] = others + [attribute]
+# An attribute that is already there keeps its own settings.
+if all(entry['name'] != attribute['name'] for entry in profile['attributes']):
+    profile['attributes'].append(attribute)
 json.dump(profile, sys.stdout)
 " | curl -s --max-time 30 -X PUT -H @"$AUTH_ARG" -H 'Content-Type: application/json' \
       -d @- "$ADMIN/users/profile" -o /dev/null -w '%{http_code}')

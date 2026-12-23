@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exit 0 when an address belongs to a real search crawler, 1 for everybody else.
+"""Exit 0 when an address belongs to a real search crawler or to Cloudflare, 1 for everybody else.
 
 fail2ban runs this as ignorecommand. A crawler follows junk links that other sites
 publish, so its request may be refused but its address is never banned. The address
@@ -24,6 +24,15 @@ RETRY_SECONDS = 3600
 FETCH_TIMEOUT_SECONDS = 5
 # A wider range than this is a broken list, not a crawler: it would switch the bans off.
 WIDEST_PREFIX = {4: 16, 6: 32}
+# Cloudflare's own ranges, as in proxy/nginx.conf. Every Worker, ours too, sends its requests
+# from one shared address: a ban on that address takes app.nomercy.tv down for everyone.
+CLOUDFLARE = [ipaddress.ip_network(network) for network in (
+    "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "104.16.0.0/13", "104.24.0.0/14",
+    "108.162.192.0/18", "131.0.72.0/22", "141.101.64.0/18", "162.158.0.0/15", "172.64.0.0/13",
+    "173.245.48.0/20", "188.114.96.0/20", "190.93.240.0/20", "197.234.240.0/22", "198.41.128.0/17",
+    "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32",
+    "2c0f:f248::/32", "2a06:98c0::/29",
+)]
 
 
 def fetch(source):
@@ -66,11 +75,13 @@ def refresh(old):
     return lists
 
 
-def is_crawler(text):
+def is_never_banned(text):
     try:
         address = ipaddress.ip_address(text)
     except ValueError:
         return False
+    if any(address in network for network in CLOUDFLARE):
+        return True
 
     lists, age = read_cache()
     if age > REFRESH_SECONDS:
@@ -79,4 +90,4 @@ def is_crawler(text):
 
 
 if __name__ == "__main__":
-    sys.exit(0 if len(sys.argv) == 2 and is_crawler(sys.argv[1]) else 1)
+    sys.exit(0 if len(sys.argv) == 2 and is_never_banned(sys.argv[1]) else 1)

@@ -12,7 +12,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "fail2ban/config/fail2ban"
-JAILS = ["nginx-wp-scan", "nginx-aggressive-scan", "nginx-vuln-scan"]
+JAILS = ["nginx-wp-scan", "nginx-aggressive-scan", "nginx-vuln-scan", "nginx-zero-tolerance"]
 # Credential theft and exploit attempts: these jails never end a ban.
 PERMANENT = {"nginx-wp-scan", "nginx-vuln-scan", "nginx-zero-tolerance", "nginx-exploit-attempts"}
 # fail2ban's <HOST> for an address; enough to prove which field it binds to.
@@ -26,6 +26,11 @@ def line(request, status="404", referer="-", agent="Mozilla/5.0"):
             f'"{agent}" {VISITOR} {EDGE} 0.010 0.010 . -')
 
 
+def debug_line(request):
+    """The debug_headers format that nginx-exploit-attempts reads."""
+    return f'[12/Nov/2026:02:00:00 +0100] {VISITOR} "{request}" CF-Connecting-IP: {VISITOR} CF-Ray: "-"'
+
+
 def read(path):
     parser = configparser.RawConfigParser(strict=False)
     parser.optionxform = str
@@ -35,10 +40,10 @@ def read(path):
     return parser
 
 
-def regexes(jail):
+def regexes(jail, option="failregex"):
     d = dict(read(ROOT / "filter.d" / jail).items("Definition"))
     out = []
-    for raw in d["failregex"].strip().splitlines():
+    for raw in d.get(option, "").strip().splitlines():
         rx = raw.strip()
         for _ in range(5):
             rx = re.sub(r"%\((\w+)\)s", lambda m: d[m.group(1)], rx)
@@ -47,6 +52,8 @@ def regexes(jail):
 
 
 def banned(jail, text):
+    if any(rx.search(text) for rx in regexes(jail, "ignoreregex")):
+        return None
     for rx in regexes(jail):
         m = rx.search(text)
         if m:
@@ -75,7 +82,27 @@ PROBES = {
                               line("GET /old/index.php HTTP/1.1"), line("GET /phpmyadmin/ HTTP/1.1")],
     "nginx-vuln-scan": [line("GET /.env HTTP/1.1"), line("GET /.aws/credentials HTTP/1.1"),
                         line("GET /cgi-bin/alfacgiapi/perl.alfa HTTP/1.1")],
+    "nginx-zero-tolerance": [line("GET /wp-login.php HTTP/1.1"), line("GET /.env HTTP/1.1", status="200"),
+                             line("GET /userfiles?path=../../.env HTTP/1.1"),
+                             line("GET /read?file=%2Fapp%2F.env HTTP/1.1"),
+                             line("GET /index.php?file=../wp-config.php HTTP/1.1"),
+                             line("GET /index.php?page=php://filter/convert.base64-encode/resource=.env HTTP/1.1"),
+                             line(r"GET /php-cgi.exe?prepend=C:\x5C\x5Cxampp\x5C.env HTTP/1.1")],
 }
+# A sign-in link that a spam site filled with junk, and a token with zero bytes in
+# base64: the person or crawler that follows it is no attacker.
+SIGN_IN = "GET /realms/Example/protocol/openid-connect/auth?client_id=web&redirect_uri=http%3A%2F%2Fspam.example%2F"
+DEBUG_VISITORS = [
+    debug_line("GET / HTTP/2.0"),
+    debug_line(SIGN_IN + r"a.php?x=\x5C\x5C\x5C HTTP/1.1"),
+    debug_line("GET /callback?code=eyJhAAAAAAAAAAAAzQ HTTP/2.0"),
+]
+DEBUG_PROBES = [
+    debug_line(r"\x16\x03\x01\x00\xEE"),
+    debug_line(r"GET /@fs/C:\x5CUsers\x5C.env HTTP/1.1"),
+    debug_line("GET /" + "A" * 300 + " HTTP/1.1"),
+    debug_line("CONNECT example.com:443 HTTP/1.1"),
+]
 
 failures = []
 for jail in JAILS:
@@ -98,6 +125,13 @@ for jail in JAILS:
         bantime = parser.get(jail, "bantime", fallback=None)
         if jail not in PERMANENT and bantime is not None and bantime.strip().startswith("-"):
             failures.append(f"{name.name}: bantime {bantime.strip()} bans for ever")
+
+for text in DEBUG_VISITORS:
+    if banned("nginx-exploit-attempts", text):
+        failures.append(f"nginx-exploit-attempts bans a visitor: {text}")
+for text in DEBUG_PROBES:
+    if banned("nginx-exploit-attempts", text) != VISITOR:
+        failures.append(f"nginx-exploit-attempts misses a probe: {text}")
 
 for jail in sorted(PERMANENT):
     bantime = read(ROOT / "jail.d" / jail).get(jail, "bantime", fallback="not set").strip()

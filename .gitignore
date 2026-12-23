@@ -73,6 +73,9 @@ fail2ban/config/fail2ban/jail.d/01-admin-ignoreip.local
 fail2ban/config/fail2ban/jail.d/02-cloudflare-edge.local
 fail2ban/config/fail2ban/jail.d/03-abuseipdb.local
 fail2ban/config/fail2ban/*.auth
+# Search crawler addresses, fetched daily by ignore-crawlers.py.
+fail2ban/config/fail2ban/crawlers.json*
+__pycache__/
 logs/logrotate.status
 
 # This repo uses yarn (yarn.lock); a stray npm lockfile is not ours

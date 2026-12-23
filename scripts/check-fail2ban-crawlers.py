@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real search crawlers are never banned; nobody else gets that pass.
+"""Real search crawlers and Cloudflare itself are never banned; nobody else gets that pass.
 
 Runs fail2ban/config/fail2ban/ignore-crawlers.py against a local stand-in for the
 published address lists. Exit 1 lists every failure.
@@ -7,9 +7,11 @@ published address lists. Exit 1 lists every failure.
 import configparser
 import http.server
 import importlib.util
+import ipaddress
 import json
 import os
 import pathlib
+import re
 import tempfile
 import sys
 import threading
@@ -69,33 +71,42 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 with tempfile.TemporaryDirectory() as folder:
     crawlers = load(pathlib.Path(folder) / "crawlers.json", server.server_port)
 
-    expect("no list was ever loaded", crawlers.is_crawler(LISTED), False)
+    expect("no list was ever loaded", crawlers.is_never_banned(LISTED), False)
     crawlers.CACHE.unlink(missing_ok=True)
 
     answers.update({"/first": GOOD, "/second": SECOND})
-    expect("listed address", crawlers.is_crawler(LISTED), True)
-    expect("listed IPv6 address", crawlers.is_crawler(LISTED_V6), True)
-    expect("address of the second list", crawlers.is_crawler("203.0.113.3"), True)
-    expect("other address", crawlers.is_crawler(OTHER), False)
-    expect("not an address", crawlers.is_crawler("crawl.example.com"), False)
+    expect("listed address", crawlers.is_never_banned(LISTED), True)
+    expect("listed IPv6 address", crawlers.is_never_banned(LISTED_V6), True)
+    expect("address of the second list", crawlers.is_never_banned("203.0.113.3"), True)
+    expect("other address", crawlers.is_never_banned(OTHER), False)
+    expect("not an address", crawlers.is_never_banned("crawl.example.com"), False)
     expect("a fresh list is not fetched again", len(requests), 4)
 
     for title, broken in (("dead source", None), ("answer that is not JSON", b"<html>"),
                           ("empty list", {"prefixes": []}), ("list that names everyone", EVERYONE)):
         answers["/first"] = broken
         make_old(crawlers.CACHE)
-        expect(f"{title}: the old list stays", crawlers.is_crawler(LISTED), True)
-        expect(f"{title}: other address", crawlers.is_crawler(OTHER), False)
+        expect(f"{title}: the old list stays", crawlers.is_never_banned(LISTED), True)
+        expect(f"{title}: other address", crawlers.is_never_banned(OTHER), False)
         before = len(requests)
-        crawlers.is_crawler(LISTED)
+        crawlers.is_never_banned(LISTED)
         expect(f"{title}: no new fetch for every line", len(requests), before)
 
     answers["/first"] = SECOND
     make_old(crawlers.CACHE)
-    expect("address that left the list", crawlers.is_crawler(LISTED), False)
+    expect("address that left the list", crawlers.is_never_banned(LISTED), False)
 
     crawlers.CACHE.write_text("half a fi", encoding="utf-8")
-    expect("damaged cache is fetched again", crawlers.is_crawler("203.0.113.3"), True)
+    expect("damaged cache is fetched again", crawlers.is_never_banned("203.0.113.3"), True)
+
+    # The proxy's own list of Cloudflare ranges decides what has to be safe from a ban.
+    proxy = (ROOT.parents[2] / "proxy/nginx.conf").read_text(encoding="utf-8")
+    ranges = [ipaddress.ip_network(text) for text in re.findall(r"set_real_ip_from\s+([0-9a-f:.]+/\d+);", proxy)]
+    expect("the proxy names IPv4 and IPv6 ranges", {network.version for network in ranges}, {4, 6})
+    for network in ranges:
+        expect(f"Cloudflare {network}: first address", crawlers.is_never_banned(str(network[0])), True)
+        expect(f"Cloudflare {network}: last address", crawlers.is_never_banned(str(network[-1])), True)
+    expect("shared address of every Cloudflare Worker", crawlers.is_never_banned("2a06:98c0:3600::103"), True)
 server.shutdown()
 
 settings = configparser.RawConfigParser(strict=False)

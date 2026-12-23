@@ -12,7 +12,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "fail2ban/config/fail2ban"
-JAILS = ["nginx-wp-scan", "nginx-aggressive-scan", "nginx-vuln-scan", "nginx-zero-tolerance"]
+JAILS = ["nginx-wp-scan", "nginx-aggressive-scan", "nginx-vuln-scan", "nginx-zero-tolerance", "keycloak-auth"]
 # Credential theft and exploit attempts: these jails never end a ban.
 PERMANENT = {"nginx-wp-scan", "nginx-vuln-scan", "nginx-zero-tolerance", "nginx-exploit-attempts"}
 # fail2ban's <HOST> for an address; enough to prove which field it binds to.
@@ -88,6 +88,8 @@ PROBES = {
                              line("GET /index.php?file=../wp-config.php HTTP/1.1"),
                              line("GET /index.php?page=php://filter/convert.base64-encode/resource=.env HTTP/1.1"),
                              line(r"GET /php-cgi.exe?prepend=C:\x5C\x5Cxampp\x5C.env HTTP/1.1")],
+    "keycloak-auth": [line("POST /realms/Example/protocol/openid-connect/token HTTP/1.1", status="401"),
+                      line("POST /realms/Example/login-actions/authenticate?execution=1 HTTP/2.0", status="401")],
 }
 # A sign-in link that a spam site filled with junk, and a token with zero bytes in
 # base64: the person or crawler that follows it is no attacker.
@@ -105,6 +107,53 @@ DEBUG_PROBES = [
 ]
 
 failures = []
+
+# Cloudflare gives an IPv6 visitor a stand-in address from 240.0.0.0/4. A ban of a
+# stand-in stops nobody, so the proxy must log the real address in its place.
+VISITOR_V6 = "2001:db8:7::9"
+STAND_IN = "245.1.2.3"
+NGINX = (ROOT.parents[2] / "proxy" / "nginx.conf").read_text(encoding="utf-8")
+formats = dict(re.findall(r"log_format\s+(\w+)\s+(.*?);", NGINX, re.S))
+for name, wanted in (("main_timed", '"$http_user_agent" $visitor_addr $remote_addr '),
+                     ("debug_headers", '[$time_local] $visitor_addr "$request" ')):
+    if wanted not in "".join(re.findall(r"'([^']*)'", formats.get(name, ""))):
+        failures.append(f"nginx.conf: {name} does not log $visitor_addr where the filters read the visitor")
+visitor_map = re.search(r'map "\$remote_addr\|\$http_cf_connecting_ipv6" \$visitor_addr \{(.*?)\n    \}', NGINX, re.S)
+rule = re.search(r'"~(\^[^"]+)"\s+\$visitor_v6;', visitor_map.group(1)) if visitor_map else None
+if not rule or not re.search(r"default\s+\$remote_addr;", visitor_map.group(1)):
+    failures.append("nginx.conf: no $visitor_addr map that falls back to $remote_addr")
+else:
+    pattern = re.compile(rule.group(1).replace("(?<", "(?P<"))
+    # Only a stand-in may be replaced: anyone can send the header, only Cloudflare sets a stand-in.
+    for remote, header, expected in ((STAND_IN, VISITOR_V6, VISITOR_V6), ("240.0.0.1", VISITOR_V6, VISITOR_V6),
+                                     ("255.9.9.9", VISITOR_V6, VISITOR_V6), (STAND_IN, "-", None),
+                                     (STAND_IN, "", None), (STAND_IN, f'{VISITOR_V6} "x', None),
+                                     (VISITOR, VISITOR_V6, None), ("24.5.6.7", VISITOR_V6, None),
+                                     ("239.1.1.1", VISITOR_V6, None), ("2001:db8::1", VISITOR_V6, None)):
+        found = pattern.search(f"{remote}|{header}")
+        if (found.group("visitor_v6") if found else None) != expected:
+            failures.append(f"nginx.conf: $visitor_addr is wrong for {remote} with header {header!r}")
+
+
+# Web traffic comes through Cloudflare, so a jail on the proxy logs that bans only in
+# the host firewall stops nobody.
+edge = read(ROOT / "jail.d" / "zz-edge-bans")
+for jail in [*JAILS, "nginx-exploit-attempts"]:
+    if "cloudflare-edge[" not in edge.get(jail, "action", fallback=""):
+        failures.append(f"{jail} does not ban at Cloudflare")
+
+
+def from_v6(text):
+    """The same request, sent by an IPv6 visitor."""
+    return text.replace(EDGE, STAND_IN).replace(VISITOR, VISITOR_V6)
+
+
+for jail in [*JAILS, "nginx-exploit-attempts"]:
+    for text in PROBES.get(jail, DEBUG_PROBES):
+        host = banned(jail, from_v6(text))
+        if host != VISITOR_V6:
+            failures.append(f"{jail} misses an IPv6 probe (got {host}): {from_v6(text)}")
+
 for jail in JAILS:
     for text in VISITORS:
         if banned(jail, text):

@@ -6,6 +6,11 @@
 # curl -H @file (see the two action files), never in a jail or on a command line. AbuseIPDB categories: 14 port scan,
 # 15 hacking, 19 bad web bot, 21 web app attack.
 
+# No public report: a person who mistypes a password is not an attacker.
+[keycloak-auth]
+action = iptables-allports[name=keycloak-auth]
+         cloudflare-edge[name=keycloak-auth, cfaccount="%(cfaccount)s"]
+
 [nginx-aggressive-scan]
 action = iptables-allports[name=nginx-aggressive-scan]
          cloudflare-edge[name=nginx-aggressive-scan, cfaccount="%(cfaccount)s"]

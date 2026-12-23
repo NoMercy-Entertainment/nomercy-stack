@@ -1,0 +1,5 @@
+# Search crawlers (Google, Bing, DuckDuckGo, Apple) are never banned, in any jail.
+# ignore-crawlers.py checks the address against their published lists.
+[DEFAULT]
+ignorecommand = /usr/bin/env python3 -I /config/fail2ban/ignore-crawlers.py <ip>
+ignorecache = key="<ip>", max-count=1000, max-time=1h

@@ -2,11 +2,15 @@
 # Secret-file and exploit-path probes: any status code, one request is enough.
 # Same patterns as nginx-wp-scan. See that file for the log format and why
 # <HOST> is anchored after the user agent.
-_pre = ^[^"]*"[A-Z]+ [^ "]*
+# After the "?" only a path to a secret file counts (?path=../../.env). A visitor may
+# search for "wordpress" or ".env". \x25 is a percent sign, so \x252F is an encoded slash.
+_pre = ^[^"]*"[A-Z]+ [^ "?]*
+_query = ^[^"]*"[A-Z]+ [^ "?]*\?[^ "]*(?:/|\x252[fF]|\\x5C|resource=)
 _post = [^ "]*(?: [^"]*)?"
 _tail = \d+ "[^"]*" "[^"]*" .*?<HOST> [0-9.]+ .*$
 
 failregex = %(_pre)s(?:wp-(?:admin|login|content|includes|json|config|cron|signup|trackback)|wp-[a-z0-9_-]+\.php|xmlrpc\.php|wordpress|\.env|\.git\b|\.aws|\.htaccess|\.htpasswd|config\.php|(?:database|backup|dump|db)\.sql|admin\.php|phpmyadmin|alfacgiapi|ALFA_DATA)%(_post)s[ ]\d{3} %(_tail)s
+            %(_query)s(?:\.env|\.git\b|\.aws|\.htaccess|\.htpasswd|(?:wp-)?config\.php)%(_post)s[ ]\d{3} %(_tail)s
             ^[^"]*"[^"]*" \d{3} \d+ "[^"]*" "[^"]*(?:sqlmap|ALFA_DATA|alfacgiapi)[^"]*" .*?<HOST> [0-9.]+ .*$
 
 ignoreregex =

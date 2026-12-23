@@ -3,7 +3,8 @@
 
 Expands the real filter files the way fail2ban does (%(name)s and <HOST>), runs
 them on proxy access-log lines in the main_timed format (proxy/nginx.conf), and
-checks that the jails end a ban. Exit 1 lists every failure.
+checks the ban length: for ever for credential theft and exploits, a timer for
+everything less certain. Exit 1 lists every failure.
 """
 import configparser
 import pathlib
@@ -12,6 +13,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "fail2ban/config/fail2ban"
 JAILS = ["nginx-wp-scan", "nginx-aggressive-scan", "nginx-vuln-scan"]
+# Credential theft and exploit attempts: these jails never end a ban.
+PERMANENT = {"nginx-wp-scan", "nginx-vuln-scan", "nginx-zero-tolerance", "nginx-exploit-attempts"}
 # fail2ban's <HOST> for an address; enough to prove which field it binds to.
 HOST = r"(?P<host>(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:]+:[0-9a-fA-F:]+)"
 VISITOR = "198.51.100.7"
@@ -93,8 +96,18 @@ for jail in JAILS:
             if value is not None and not re.fullmatch(r"-?\d+", value.strip()):
                 failures.append(f"{name.name}: {key} = {value.strip()!r} is not a plain number")
         bantime = parser.get(jail, "bantime", fallback=None)
-        if bantime is not None and bantime.strip().startswith("-"):
+        if jail not in PERMANENT and bantime is not None and bantime.strip().startswith("-"):
             failures.append(f"{name.name}: bantime {bantime.strip()} bans for ever")
+
+for jail in sorted(PERMANENT):
+    bantime = read(ROOT / "jail.d" / jail).get(jail, "bantime", fallback="not set").strip()
+    if bantime != "-1":
+        failures.append(f"{jail}: bantime {bantime} ends the ban of a credential thief or exploiter")
+
+# A break-in tool names itself in the user agent, whatever path it asks for.
+for agent in ("sqlmap/1.8", "ALFA_DATA", "alfacgiapi"):
+    if banned("nginx-zero-tolerance", line("GET / HTTP/1.1", status="200", agent=agent)) != VISITOR:
+        failures.append(f"nginx-zero-tolerance misses the break-in tool {agent}")
 
 # Every jail file: number settings must be plain numbers (an inline comment makes
 # fail2ban fall back to its default without an error).

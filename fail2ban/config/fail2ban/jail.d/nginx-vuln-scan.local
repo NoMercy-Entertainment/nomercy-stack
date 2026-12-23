@@ -4,8 +4,8 @@ port = http,https
 filter = nginx-vuln-scan
 logpath = /remotelogs/nginx/access.log
 maxretry = 1
-# 7 days: a wrong match must end (stack#4). 24 h window. No inline comments:
+# Looking for credentials or an exploit: banned for ever. No inline comments:
 # fail2ban keeps them in the value and falls back to its default.
-bantime = 604800
+bantime = -1
 findtime = 86400
 backend = auto

@@ -7,5 +7,6 @@ _post = [^ "]*(?: [^"]*)?"
 _tail = \d+ "[^"]*" "[^"]*" .*?<HOST> [0-9.]+ .*$
 
 failregex = %(_pre)s(?:wp-(?:admin|login|content|includes|json|config|cron|signup|trackback)|wp-[a-z0-9_-]+\.php|xmlrpc\.php|wordpress|\.env|\.git\b|\.aws|\.htaccess|\.htpasswd|config\.php|(?:database|backup|dump|db)\.sql|admin\.php|phpmyadmin|alfacgiapi|ALFA_DATA)%(_post)s[ ]\d{3} %(_tail)s
+            ^[^"]*"[^"]*" \d{3} \d+ "[^"]*" "[^"]*(?:sqlmap|ALFA_DATA|alfacgiapi)[^"]*" .*?<HOST> [0-9.]+ .*$
 
 ignoreregex =
